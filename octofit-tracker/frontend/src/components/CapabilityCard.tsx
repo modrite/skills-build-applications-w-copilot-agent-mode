@@ -1,11 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { getJson } from '../api/client.js';
 
 type Props<T> = {
   title: string;
   description: string;
-  endpoint: string;
-  collection: string;
+  loadItems: () => Promise<T[]>;
   emptyMessage: string;
   renderItem: (item: T) => ReactNode;
 };
@@ -13,8 +11,7 @@ type Props<T> = {
 export function CapabilityCard<T>({
   title,
   description,
-  endpoint,
-  collection,
+  loadItems,
   emptyMessage,
   renderItem,
 }: Props<T>) {
@@ -27,13 +24,12 @@ export function CapabilityCard<T>({
     setLoading(true);
     setError(null);
 
-    getJson<Record<string, T[]>>(endpoint)
-      .then((response) => {
-        const collectionItems = response[collection];
-        if (!Array.isArray(collectionItems)) {
-          throw new Error(`The ${collection} response is invalid`);
+    loadItems()
+      .then((results) => {
+        if (!Array.isArray(results)) {
+          throw new Error('The response is invalid');
         }
-        if (active) setItems(collectionItems);
+        if (active) setItems(results);
       })
       .catch((requestError: unknown) => {
         if (active) {
@@ -47,7 +43,7 @@ export function CapabilityCard<T>({
     return () => {
       active = false;
     };
-  }, [collection, endpoint]);
+  }, [loadItems]);
 
   return (
     <section className="card h-100">
