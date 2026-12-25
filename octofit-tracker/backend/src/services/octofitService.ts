@@ -44,6 +44,9 @@ export async function createActivity(input: unknown) {
   if (!user || !team) {
     throw clientError('User or team does not exist', 404);
   }
+  if (!user.team || user.team.toString() !== team._id.toString()) {
+    throw clientError('Activity team must match the user team');
+  }
 
   const activity = await Activity.create({
     user: userId,
@@ -93,6 +96,10 @@ export async function createTeam(input: unknown) {
     members: uniqueMemberIds,
   });
   if (uniqueMemberIds.length > 0) {
+    await Team.updateMany(
+      { _id: { $ne: team._id }, members: { $in: uniqueMemberIds } },
+      { $pull: { members: { $in: uniqueMemberIds } } },
+    );
     await User.updateMany({ _id: { $in: uniqueMemberIds } }, { $set: { team: team._id } });
   }
   return team.toObject();
